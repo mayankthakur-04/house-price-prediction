@@ -25,7 +25,7 @@ All rules are applied in one documented function, before the train/test split. E
 
 **Kept on purpose:**
 - `Partial` sales in general. They are mostly new houses (median `Year Built` 2006), so a higher price is expected.
-- The two houses above 4,000 sq ft in `NoRidge` (sold for 745,000 and 755,000). They fit the price trend and are important for our expensive-home goal.
+- The `Normal` sale in `NoRidge` with a living area of 4,316 sq ft (sold for 755,000). It fits the price trend and is our most expensive valid house, so it is important for our expensive-home goal. The other `NoRidge` house above 4,000 sq ft (4,476 sq ft, sold for 745,000) is an `Abnorml` sale, so the first rule removes it.
 
 About 2,655 rows remain after filtering. We will recount the top 10% price group after filtering.
 
