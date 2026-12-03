@@ -30,6 +30,16 @@ def prepare_features(X: pd.DataFrame) -> pd.DataFrame:
     for col in ["Garage Qual", "Garage Cond"]:
         X.loc[has_garage & (X[col] == "NA"), col] = np.nan
 
+    # No basement: all basement numbers must be 0
+    basement_number_cols = [
+        "BsmtFin SF 1", "BsmtFin SF 2", "Bsmt Unf SF",
+        "Total Bsmt SF", "Bsmt Full Bath", "Bsmt Half Bath",
+    ]
+    no_basement = X["Bsmt Qual"] == "NA"
+    X.loc[no_basement, basement_number_cols] = (
+        X.loc[no_basement, basement_number_cols].fillna(0)
+    )
+
     # New feature: does the house have more than one floor?
     X["has_second_floor"] = (X["2nd Flr SF"] > 0).astype(int)
 
