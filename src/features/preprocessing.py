@@ -17,7 +17,7 @@ QUALITY_ORDER = ["NA", "Po", "Fa", "TA", "Gd", "Ex"]
 MIN_CATEGORY_COUNT = 10
 
 
-class LotFrontageImputer(BaseEstimator, TransformerMixin):
+class LotFrontageImputer(TransformerMixin, BaseEstimator):
     """Fill missing Lot Frontage with the median of the same Neighborhood.
 
     The medians are learned from the training data only.
