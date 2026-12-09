@@ -65,7 +65,7 @@ models = {
 # ---------------------------------------------------------------------------
 # Out-of-fold predictions, metrics, fold spread and bias
 # ---------------------------------------------------------------------------
-oof_store, results, fold_scores, bias = {}, {}, {}, {}
+oof_store, results, fold_scores, bias, fold_table = {}, {}, {}, {}, {}
 for name, model in models.items():
     oof_pred = cross_val_predict(model, X_train, y_train, cv=folds)
     oof_store[name] = oof_pred
@@ -73,6 +73,7 @@ for name, model in models.items():
 
     per_fold = [mdape(true[val], oof_pred[val]) for _, val in folds]
     fold_scores[name] = (np.mean(per_fold), np.std(per_fold))
+    fold_table[name] = per_fold
 
     signed = (oof_pred - true) / true * 100
     bias[name] = {seg: np.median(signed[segments == seg]) for seg in ["Low", "Mid", "High"]}
@@ -86,6 +87,16 @@ for name, (mean, std) in fold_scores.items():
 
 print("\nBias, median signed error in % (negative = predicts too low):")
 print(pd.DataFrame(bias).T.round(2).to_string())
+
+print("\nMdAPE in each fold:")
+fold_names = [f"Fold {i}" for i in range(1, len(folds) + 1)]
+print(pd.DataFrame(fold_table, index=fold_names).round(2).to_string())
+
+# Paired comparison: same folds, same houses, so the difference per fold is meaningful
+diff = np.array(fold_table["Gradient Boosting"]) - np.array(fold_table["Ridge"])
+print("\nGradient Boosting minus Ridge, per fold:", diff.round(2))
+print(f"Ridge is better in {int((diff > 0).sum())} of {len(diff)} folds, "
+      f"mean difference {diff.mean():.2f}")
 
 # ---------------------------------------------------------------------------
 # How noisy are the segment numbers? (Ridge)
