@@ -31,7 +31,19 @@ About 2,655 rows remain after filtering. We will recount the top 10% price group
 
 **To test (Phase 6 and 7):**
 - After the first baseline model, check the prediction error (residual) of each removed sale condition. If `Family`, `Alloca` or `AdjLand` have residuals close to zero, they can come back into the data.
-- Train with and without the removed rows and compare on the same test set.
+- Train with and without the removed rows and compare on the same test set (later, optional).
+
+**Result of the residual check (Phase 7A):** We trained Ridge on normal sales and predicted the removed rows. A positive bias means the house sold for less than the model's market estimate. For comparison, the typical error on normal houses is about 5%.
+
+| Group | Houses | Typical error (MdAPE) | Bias |
+|-------|--------|----------------------|------|
+| `Abnorml` | 190 | 11.1% | +7.3% |
+| `Family` | 46 | 9.4% | +2.4% |
+| `Alloca` | 24 | 12.4% | -5.7% |
+| `AdjLand` | 12 | 6.2% | -6.2% |
+| `Partial` above 4,000 sq ft | 3 | Far off. The model predicts about 10 times the real price. | Far above zero |
+
+**Decision:** Keep all four groups removed. `Abnorml` shows a clear pattern: these houses sold about 7% below the market estimate, and the typical error is more than twice as large as for normal sales. `Family`, `Alloca` and `AdjLand` are small groups, so their numbers are noisy, but all of them have a larger typical error than normal houses (6% to 12% against about 5%). The reason to remove them is that their prices may not follow the market, not that the model finds them hard.
 
 ## 3. Columns we will not use
 
@@ -79,3 +91,4 @@ The data loader keeps the text "NA" and "None" as real text values. Only blank c
 2. Why is `Overall Cond` slightly negatively linked to price (-0.10)? To check in Phase 5 or 6.
 3. Why does `Lot Frontage` have missing values? Check whether it depends on `Lot Config` or `Neighborhood`.
 4. Why does 2010 have fewer sales (341)? Confirm in the dataset documentation.
+5. The model can be badly wrong for houses far outside the training range (the three removed houses above 4,000 sq ft were predicted at about 10 times their real price). The API must reject or warn for inputs outside the range seen in training.
