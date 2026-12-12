@@ -102,3 +102,25 @@ for name in ["Ridge (alpha=3)", "Gradient Boosting (tuned)"]:
     print(f"  {name} minus blend, per fold: {diff.round(2)}  "
           f"-> blend better in {int((diff > 0).sum())} of {len(diff)} folds, "
           f"mean difference {diff.mean():.2f}")
+
+
+def paired_bootstrap(err_a, err_b, n_boot=2000, seed=RANDOM_STATE):
+    """95% interval for median(err_a) - median(err_b), on the same resampled houses."""
+    rng = np.random.default_rng(seed)
+    n = len(err_a)
+    diffs = []
+    for _ in range(n_boot):
+        idx = rng.integers(0, n, size=n)
+        diffs.append(np.median(err_a[idx]) - np.median(err_b[idx]))
+    return np.percentile(diffs, [2.5, 97.5])
+
+
+abs_err = {name: np.abs(pred - true) / true * 100 for name, pred in preds.items()}
+groups = {"overall": np.ones(len(true), dtype=bool), "High segment": segments == "High"}
+
+print("\nPaired bootstrap: MdAPE of the model minus MdAPE of the blend")
+print("(interval completely above 0 = the blend is better)")
+for name in ["Ridge (alpha=3)", "Gradient Boosting (tuned)"]:
+    for label, mask in groups.items():
+        low, high = paired_bootstrap(abs_err[name][mask], abs_err[blend_name][mask])
+        print(f"  {name}, {label}: 95% interval=[{low:.2f}, {high:.2f}]")
