@@ -44,10 +44,15 @@ class LotFrontageImputer(TransformerMixin, BaseEstimator):
 
 
 def build_preprocessor(X: pd.DataFrame) -> Pipeline:
-    """Build the preprocessing pipeline. Column groups are read from X."""
+    """Build the preprocessing pipeline. Column groups are read from X.
+
+    X can be the full table or a smaller table with only some of the columns.
+    Parts that need a missing column are left out.
+    """
+    quality_cols = [c for c in QUALITY_COLUMNS if c in X.columns]
     numeric_cols = X.select_dtypes(include="number").columns.tolist()
     nominal_cols = [
-        c for c in X.columns if c not in numeric_cols and c not in QUALITY_COLUMNS
+        c for c in X.columns if c not in numeric_cols and c not in quality_cols
     ]
 
     numeric_pipe = Pipeline([
@@ -58,7 +63,7 @@ def build_preprocessor(X: pd.DataFrame) -> Pipeline:
     ordinal_pipe = Pipeline([
         ("impute", SimpleImputer(strategy="most_frequent")),
         ("encode", OrdinalEncoder(
-            categories=[QUALITY_ORDER] * len(QUALITY_COLUMNS),
+            categories=[QUALITY_ORDER] * len(quality_cols),
             handle_unknown="use_encoded_value",
             unknown_value=-1,
         )),
@@ -73,16 +78,17 @@ def build_preprocessor(X: pd.DataFrame) -> Pipeline:
         )),
     ])
 
-    columns = ColumnTransformer(
-        [
-            ("num", numeric_pipe, numeric_cols),
-            ("ord", ordinal_pipe, QUALITY_COLUMNS),
-            ("nom", nominal_pipe, nominal_cols),
-        ],
-        remainder="drop",
-    )
+    groups = []
+    if numeric_cols:
+        groups.append(("num", numeric_pipe, numeric_cols))
+    if quality_cols:
+        groups.append(("ord", ordinal_pipe, quality_cols))
+    if nominal_cols:
+        groups.append(("nom", nominal_pipe, nominal_cols))
+    columns = ColumnTransformer(groups, remainder="drop")
 
-    return Pipeline([
-        ("lot_frontage", LotFrontageImputer()),
-        ("columns", columns),
-    ])
+    steps = []
+    if {"Lot Frontage", "Neighborhood"} <= set(X.columns):
+        steps.append(("lot_frontage", LotFrontageImputer()))
+    steps.append(("columns", columns))
+    return Pipeline(steps)
